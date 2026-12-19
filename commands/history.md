@@ -13,14 +13,17 @@ Dispatch on `$ARGUMENTS`:
 - **`customize`** — let the user pick which status-line segments show:
   1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/config.py" --show` and parse its JSON
      (`available` = `{key,label,sample}` per segment, `current` = enabled keys).
-  2. Use **AskUserQuestion** (`multiSelect: true`) listing each segment as
-     `label — sample`, pre-selecting the `current` keys. Offer the presets
-     **default** / **full** / **minimal** too.
-  3. Persist the choice:
+  2. **AskUserQuestion** takes at most 4 options per question and cannot pre-select,
+     so put the `current` keys in the question text ("Now on: model, cost").
+     Ask one question with 4 options: **default**, **full**, **minimal**, **custom**.
+  3. On **custom**, ask two `multiSelect` questions in one call, each option labeled
+     with the segment `key` and described as `label — sample`: the first 4 entries
+     of `available`, then the rest. Combine the keys from both answers.
+  4. Persist the choice:
      - a preset → `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/config.py" --preset NAME`
-     - explicit ticks → `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/config.py" --set k1,k2,...`
+     - custom → `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/config.py" --set k1,k2,...`
        (keys in canonical order: `model,tokens,ctx,cost,5h,time,7d`).
-  4. Show a one-line preview of the result and note the status line refreshes next turn.
+  5. Show a one-line preview of the result and note the status line refreshes next turn.
 
 - **`update`** — run and show its output (it auto-detects git checkout vs plugin):
 
