@@ -15,7 +15,7 @@ import time
 import subprocess
 import urllib.request
 
-REPO = "Ripperox/cc-meter"
+REPO = "starkAhmed43/cc-meter"
 CACHE_PATH = os.path.expanduser("~/.claude/cc-meter/update-check.json")
 CONFIG_PATH = os.path.expanduser("~/.claude/cc-meter/config.json")
 CHECK_INTERVAL = 24 * 3600

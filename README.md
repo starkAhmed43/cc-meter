@@ -39,7 +39,7 @@ Everything is **local** — it reads Claude Code's own status-line JSON and sess
 Clone the repo and run `install.sh`. It wires the status line, the `SessionEnd` logger + async `SessionStart` update-check hooks, and the `/cc-meter` command into `~/.claude` **using this checkout's own path** (no hardcoded paths), merges into your existing `settings.json` (with a `.bak-ccmeter` backup), and is idempotent — safe to re-run.
 
 ```bash
-git clone https://github.com/Ripperox/cc-meter.git
+git clone https://github.com/starkAhmed43/cc-meter.git
 cd cc-meter
 ./install.sh
 ```

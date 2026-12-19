@@ -58,9 +58,21 @@ with open(settings, "w") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
 
+# With the plugin enabled, /cc-meter:history covers these, so drop the standalone copies.
+plugin_on = (data.get("enabledPlugins") or {}).get("cc-meter@cc-meter") is True
+
+
+def write_cmd(path, text):
+    if plugin_on:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    with open(path, "w") as f:
+        f.write(text)
+
+
 cmd_md = os.path.join(claude, "commands", "cc-meter.md")
-with open(cmd_md, "w") as f:
-    f.write(
+write_cmd(cmd_md, (
         '---\n'
         'description: cc-meter — usage report (or "turns" for per-turn breakdown)\n'
         'allowed-tools: Bash(python3:*)\n'
@@ -68,11 +80,10 @@ with open(cmd_md, "w") as f:
         'Run and show stdout **verbatim** in a code block (no summary, no commentary):\n\n'
         '    python3 "%(repo)s/scripts/report.py" $ARGUMENTS\n'
         % {"repo": repo}
-    )
+    ))
 
 cust_md = os.path.join(claude, "commands", "cc-meter-customize.md")
-with open(cust_md, "w") as f:
-    f.write(
+write_cmd(cust_md, (
         '---\n'
         'description: cc-meter — customize which status-line segments are shown\n'
         'allowed-tools: Bash(python3:*), AskUserQuestion\n'
@@ -80,24 +91,21 @@ with open(cust_md, "w") as f:
         'Steps — execute immediately with no preamble text:\n\n'
         '1. Run `python3 "%(repo)s/scripts/config.py" --show` and parse its JSON.\n'
         '   `available` = list of `{key, label, sample}`. `current` = active key list.\n\n'
-        '2. Call AskUserQuestion immediately (output NO text before this call) with:\n'
-        '   - multiSelect: true\n'
-        '   - question: "Which segments should appear in your status line?"\n'
-        '   - header: "Segments"\n'
-        '   - options: one per entry in `available`, in order:\n'
-        '       label: the segment `key`\n'
-        '       description: "<label> — <sample>"\n'
-        '     Pre-select (mark as chosen) any key that is in `current`.\n\n'
-        '3. Take the keys the user selected. Run:\n'
+        '2. Call AskUserQuestion with no text before it. It takes at most 4 options per question\n'
+        '   and cannot pre-select, so send two multiSelect questions in one call:\n'
+        '   - "Status line segments (1/2)?" with the first 4 entries of `available`\n'
+        '   - "Status line segments (2/2)?" with the remaining entries\n'
+        '   Use header "Segments". Each option: label = segment `key`, description = "<label> — <sample>".\n'
+        '   Put the current keys in each question\'s text, for example "Now on: model, cost".\n\n'
+        '3. Combine the keys the user selected in both questions. Run:\n'
         '       python3 "%(repo)s/scripts/config.py" --set <key1,key2,...>\n'
         '   Use canonical order model,tokens,ctx,cost,5h,time,7d (selected keys only).\n\n'
         '4. Reply with exactly one line: `Saved: key1 · key2 · ...` — nothing else.\n'
         % {"repo": repo}
-    )
+    ))
 
 upd_md = os.path.join(claude, "commands", "cc-meter-update.md")
-with open(upd_md, "w") as f:
-    f.write(
+write_cmd(upd_md, (
         '---\n'
         'description: cc-meter — check for updates and apply if available\n'
         'allowed-tools: Bash(python3:*)\n'
@@ -105,15 +113,18 @@ with open(upd_md, "w") as f:
         'Run and show stdout **verbatim** in a code block:\n\n'
         '    python3 "%(repo)s/scripts/update.py"\n'
         % {"repo": repo}
-    )
+    ))
 
 print("cc-meter installed:")
 print("  status line      -> %s/scripts/statusline.py" % repo)
 print("  SessionStart     -> %s/scripts/update.py --check" % repo)
 print("  SessionEnd       -> %s/scripts/log-session.py" % repo)
-print("  /cc-meter        -> usage report")
-print("  /cc-meter-customize -> interactive segment picker")
-print("  /cc-meter-update -> update checker")
+if plugin_on:
+    print("  commands         -> /cc-meter:history (plugin)")
+else:
+    print("  /cc-meter        -> usage report")
+    print("  /cc-meter-customize -> interactive segment picker")
+    print("  /cc-meter-update -> update checker")
 print("  settings         -> %s (backup: %s.bak-ccmeter)" % (settings, settings))
 PYEOF
 
